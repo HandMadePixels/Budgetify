@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "812681866377",
+    "project_id": "budgetify-bu",
+    "storage_bucket": "budgetify-bu.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:812681866377:android:07c41d827f4813f3006a58",
+        "android_client_info": {
+          "package_name": "com.aistudio.budgetify.wpza"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "812681866377-3jatrtlru1rpshhtfvimfescv9v7aah2.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDYB56LXDrs7TEit0uImGOGOanw5Sga4Gc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "812681866377-3jatrtlru1rpshhtfvimfescv9v7aah2.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

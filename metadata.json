@@ -1,0 +1,6 @@
+{
+  "name": "Budgetify",
+  "description": "A cloud-based and offline-first personal finance management application with budgeting, reports, biometric lock, and Gemini AI image asset creation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
