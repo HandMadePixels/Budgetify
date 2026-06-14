@@ -87,6 +87,7 @@ class BudgetifyViewModel(application: Application) : AndroidViewModel(applicatio
     val bankAccounts: Flow<List<BankAccountEntity>> = repository.getBankAccounts()
     val goals: Flow<List<GoalEntity>> = repository.getGoals()
     val auditLogs: Flow<List<AuditLogEntity>> = repository.getAuditLogs()
+    val recurringTransactions: Flow<List<RecurringTransactionEntity>> = repository.getRecurringTransactions()
     
     // Core settings mapping local preferences
     val settings: StateFlow<AppSettingsEntity> = repository.getSettings()
@@ -97,8 +98,17 @@ class BudgetifyViewModel(application: Application) : AndroidViewModel(applicatio
             initialValue = AppSettingsEntity()
         )
 
-    // Current Year-Month Filter (Default January 2027 as request example)
-    private val _currentYearMonth = MutableStateFlow("2027-01")
+    // Current Year-Month Filter dynamically initialized (e.g. 2026-06 matching system local date)
+    private val _currentYearMonth = MutableStateFlow(
+        try {
+            val now = java.time.LocalDate.now()
+            val month = now.monthValue
+            val monthStr = if (month < 10) "0$month" else "$month"
+            "${now.year}-$monthStr"
+        } catch (e: Exception) {
+            "2026-06"
+        }
+    )
     val currentYearMonth: StateFlow<String> = _currentYearMonth.asStateFlow()
 
     val budgets: Flow<List<BudgetEntity>> = _currentYearMonth.flatMapLatest { ym ->
@@ -147,6 +157,24 @@ class BudgetifyViewModel(application: Application) : AndroidViewModel(applicatio
         navigateTo("dashboard")
     }
 
+    fun performEmailRegister(email: String, name: String, password: String, photo: String?, onComplete: (Boolean, String?) -> Unit) {
+        repository.registerWithEmailAndPassword(email, password, name, photo) { success, errMsg ->
+            if (success) {
+                navigateTo("dashboard")
+            }
+            onComplete(success, errMsg)
+        }
+    }
+
+    fun performEmailLogin(email: String, password: String, onComplete: (Boolean, String?) -> Unit) {
+        repository.loginWithEmailAndPassword(email, password) { success, errMsg ->
+            if (success) {
+                navigateTo("dashboard")
+            }
+            onComplete(success, errMsg)
+        }
+    }
+
     fun performGoogleLogin(idToken: String, email: String, name: String, photo: String?, onComplete: (Boolean, String?) -> Unit) {
         repository.signInWithGoogleToken(idToken, email, name, photo) { success, errMsg ->
             if (success) {
@@ -162,42 +190,20 @@ class BudgetifyViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun createDummyAccountsIfEmpty() {
-        viewModelScope.launch {
-            val accounts = bankAccounts.first()
-            if (accounts.isEmpty()) {
-                repository.addBankAccount("State Bank", "Salary Checking", 125000.0)
-                repository.addBankAccount("HDFC Bank", "Emergency Savings", 50000.0)
-            }
-            val cards = creditCards.first()
-            if (cards.isEmpty()) {
-                repository.addCreditCard("Titanium Visa", "ICICI Bank", 200000.0, 15, 2)
-            }
-            val gls = goals.first()
-            if (gls.isEmpty()) {
-                repository.addGoal("Emergency Fund", 150000.0, 50000.0)
-                repository.addGoal("Car Purchase", 350000.0, 25000.0)
-            }
-            // Add a few dummy expenses / incomes to populate beautifully on launch
-            val exps = expenses.first()
-            if (exps.isEmpty()) {
-                repository.addIncome("2027-01-01", "Salary", 125000.0)
-                repository.addIncome("2027-01-10", "Freelance", 18500.0)
-                repository.addExpense("2027-01-02", "Groceries", "Vegetables", 1200.0, "UPI", "Organic shopping", null)
-                repository.addExpense("2027-01-04", "Transportation", "Fuel", 3500.0, "Credit Card", "Full tank premium", null)
-                repository.addExpense("2027-01-08", "Medical", "None", 450.0, "Cash", "Aspirins", null)
-                repository.addExpense("2027-01-12", "Entertainment", "None", 1999.0, "Debit Card", "Netflix Monthly", null)
-                repository.addBudget("2027-01", "Groceries", 15000.0)
-                repository.addBudget("2027-01", "Transportation", 8000.0)
-                repository.addBudget("2027-01", "Medical", 5000.0)
-                repository.addBudget("2027-01", "Entertainment", 6000.0)
-            }
-        }
+        // Disabled to ensure starting completely empty per user request
     }
 
     // Settings actions
     fun updateSettings(updated: AppSettingsEntity) {
         viewModelScope.launch {
             repository.saveSettings(updated)
+        }
+    }
+
+    fun updateNetWorthOffset(offset: Double) {
+        viewModelScope.launch {
+            val currentSettings = settings.value
+            repository.saveSettings(currentSettings.copy(netWorthOffset = offset))
         }
     }
 
@@ -259,6 +265,65 @@ class BudgetifyViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    // Recurring Transaction actions
+    fun addRecurringTransaction(
+        type: String,
+        category: String,
+        subcategory: String,
+        amount: Double,
+        paymentMethod: String,
+        frequency: String,
+        startDate: String,
+        endDate: String,
+        notes: String
+    ) {
+        viewModelScope.launch {
+            repository.addRecurringTransaction(type, category, subcategory, amount, paymentMethod, frequency, startDate, endDate, notes)
+        }
+    }
+
+    fun deleteRecurringTransaction(id: String) {
+        viewModelScope.launch {
+            repository.deleteRecurringTransaction(id)
+        }
+    }
+
+    fun triggerProcessRecurringTransactions() {
+        viewModelScope.launch {
+            repository.processReadyRecurringTransactions()
+        }
+    }
+
+    fun updateIncome(income: IncomeEntity) {
+        viewModelScope.launch {
+            repository.updateIncome(income)
+        }
+    }
+
+    fun updateCategory(category: CategoryEntity) {
+        viewModelScope.launch {
+            repository.updateCategory(category)
+        }
+    }
+
+    fun updateCreditCard(card: CreditCardEntity) {
+        viewModelScope.launch {
+            repository.updateCreditCard(card)
+        }
+    }
+
+    fun updateBankAccount(account: BankAccountEntity) {
+        viewModelScope.launch {
+            repository.updateBankAccount(account)
+        }
+    }
+
+    fun updateExpense(expense: ExpenseEntity) {
+        viewModelScope.launch {
+            repository.updateExpense(expense)
+        }
+    }
+
     // Savings Goals progress increment
     fun contributeToGoal(id: String, amount: Double) {
         viewModelScope.launch {
@@ -274,6 +339,31 @@ class BudgetifyViewModel(application: Application) : AndroidViewModel(applicatio
     fun addGoal(name: String, targetAmount: Double) {
         viewModelScope.launch {
             repository.addGoal(name, targetAmount, 0.0)
+        }
+    }
+
+    // Dynamic Card & Account actions
+    fun addCreditCard(name: String, bank: String, limit: Double, billingDate: Int, dueDate: Int) {
+        viewModelScope.launch {
+            repository.addCreditCard(name, bank, limit, billingDate, dueDate)
+        }
+    }
+
+    fun addBankAccount(name: String, nickname: String, balance: Double) {
+        viewModelScope.launch {
+            repository.addBankAccount(name, nickname, balance)
+        }
+    }
+
+    fun deleteCreditCard(id: String) {
+        viewModelScope.launch {
+            repository.deleteCreditCard(id)
+        }
+    }
+
+    fun deleteBankAccount(id: String) {
+        viewModelScope.launch {
+            repository.deleteBankAccount(id)
         }
     }
 

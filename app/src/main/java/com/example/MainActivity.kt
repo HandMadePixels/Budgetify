@@ -2,15 +2,18 @@ package com.example
 
 import android.os.Bundle
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModelProvider
 import com.example.ui.BudgetifyApp
 import com.example.ui.BudgetifyViewModel
 import com.example.ui.theme.MyApplicationTheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
@@ -19,7 +22,10 @@ class MainActivity : ComponentActivity() {
     val viewModel = ViewModelProvider(this)[BudgetifyViewModel::class.java]
 
     setContent {
-      MyApplicationTheme {
+      val activeSettings by viewModel.settings.collectAsState()
+      val isDarkTheme = activeSettings?.isDarkMode ?: isSystemInDarkTheme()
+
+      MyApplicationTheme(darkTheme = isDarkTheme) {
         BudgetifyApp(
           viewModel = viewModel,
           onScreenshotProtectionChanged = { enabled ->

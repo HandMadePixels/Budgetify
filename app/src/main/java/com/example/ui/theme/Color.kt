@@ -1,5 +1,7 @@
 package com.example.ui.theme
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 val GreenPrimary = Color(0xFF6750A4)
@@ -14,5 +16,9 @@ val LightCardBg = Color(0xFFFFFFFF)
 val VibrantRed = Color(0xFFB3261E)
 val VibrantBlue = Color(0xFF3F51B5)
 val OrangeWarning = Color(0xFFE07A5F)
-val TextGray = Color(0xFF49454F)
+
+val TextGray: Color
+  @Composable
+  get() = MaterialTheme.colorScheme.onSurfaceVariant
+
 

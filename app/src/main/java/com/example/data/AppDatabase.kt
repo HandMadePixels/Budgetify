@@ -10,7 +10,8 @@ data class CategoryEntity(
     @PrimaryKey val id: String,
     val name: String,
     val parentName: String?, // Null if parent category, parent-name string if subcategory
-    val isArchived: Boolean = false
+    val isArchived: Boolean = false,
+    val userId: String = "guest"
 )
 
 @Entity(tableName = "budgets")
@@ -19,7 +20,8 @@ data class BudgetEntity(
     val yearMonth: String, // e.g. "2027-01"
     val categoryName: String,
     val plannedAmount: Double,
-    val isArchived: Boolean = false
+    val isArchived: Boolean = false,
+    val userId: String = "guest"
 )
 
 @Entity(tableName = "expenses")
@@ -31,7 +33,8 @@ data class ExpenseEntity(
     val amount: Double,
     val paymentMethod: String, // Cash, UPI, Debit Card, Credit Card, Bank Transfer
     val notes: String,
-    val receiptBase64: String? = null // For attachments (including Gemini AI assets!)
+    val receiptBase64: String? = null, // For attachments (including Gemini AI assets!)
+    val userId: String = "guest"
 )
 
 @Entity(tableName = "incomes")
@@ -39,7 +42,8 @@ data class IncomeEntity(
     @PrimaryKey val id: String,
     val date: String,
     val source: String, // Salary, Bonus, Freelance, Rental Income, Interest
-    val amount: Double
+    val amount: Double,
+    val userId: String = "guest"
 )
 
 @Entity(tableName = "credit_cards")
@@ -50,7 +54,8 @@ data class CreditCardEntity(
     val creditLimit: Double,
     val billingDate: Int, // 1 to 31
     val dueDate: Int,     // 1 to 31
-    val currentSpend: Double = 0.0
+    val currentSpend: Double = 0.0,
+    val userId: String = "guest"
 )
 
 @Entity(tableName = "bank_accounts")
@@ -58,7 +63,8 @@ data class BankAccountEntity(
     @PrimaryKey val id: String,
     val bankName: String,
     val nickname: String,
-    val currentBalance: Double
+    val currentBalance: Double,
+    val userId: String = "guest"
 )
 
 @Entity(tableName = "goals")
@@ -66,7 +72,8 @@ data class GoalEntity(
     @PrimaryKey val id: String,
     val name: String,
     val targetAmount: Double,
-    val currentAmount: Double
+    val currentAmount: Double,
+    val userId: String = "guest"
 )
 
 @Entity(tableName = "audit_logs")
@@ -85,7 +92,24 @@ data class AppSettingsEntity(
     val isBiometricEnabled: Boolean = false,
     val isPrivacyModeEnabled: Boolean = false,
     val isScreenshotProtectionEnabled: Boolean = false,
-    val alertThresholdPct: Int = 80 // Budget Alerts at 80% or 90%
+    val alertThresholdPct: Int = 80, // Budget Alerts at 80% or 90%
+    val netWorthOffset: Double = 0.0
+)
+
+@Entity(tableName = "recurring_transactions")
+data class RecurringTransactionEntity(
+    @PrimaryKey val id: String,
+    val transactionType: String, // "income" or "expense"
+    val category: String,        // primary category for expense, source for income
+    val subcategory: String,     // subcategory for expense, (e.g. "None")
+    val amount: Double,
+    val paymentMethod: String,   // or account name
+    val frequency: String,       // "daily", "weekly", "monthly", "yearly"
+    val startDate: String,       // "YYYY-MM-DD"
+    val endDate: String,         // "YYYY-MM-DD"
+    val lastLoggedDate: String?, // "YYYY-MM-DD", null if never logged
+    val notes: String = "",
+    val userId: String = "guest"
 )
 
 // --- 2. DAO (Data Access Object) ---
@@ -202,6 +226,19 @@ interface BudgetifyDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSettings(settings: AppSettingsEntity)
+
+    // Recurring Transactions
+    @Query("SELECT * FROM recurring_transactions ORDER BY startDate DESC")
+    fun getAllRecurringTransactions(): Flow<List<RecurringTransactionEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRecurringTransaction(recurring: RecurringTransactionEntity)
+
+    @Update
+    suspend fun updateRecurringTransaction(recurring: RecurringTransactionEntity)
+
+    @Query("DELETE FROM recurring_transactions WHERE id = :id")
+    suspend fun deleteRecurringTransactionById(id: String)
 }
 
 // --- 3. AppDatabase ---
@@ -216,9 +253,10 @@ interface BudgetifyDao {
         BankAccountEntity::class,
         GoalEntity::class,
         AuditLogEntity::class,
-        AppSettingsEntity::class
+        AppSettingsEntity::class,
+        RecurringTransactionEntity::class
     ],
-    version = 1,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
